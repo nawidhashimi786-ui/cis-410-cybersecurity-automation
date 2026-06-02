@@ -1,60 +1,38 @@
 # Week 9 Security Audit
 
-## Service Account Audited
+## IAM Audit
 
-Service Account:
-cis410-deploy-sa@cis410-sayed.iam.gserviceaccount.com
+### Before Changes
 
-## IAM Audit Findings
+| Role |
+|--------|
+| roles/artifactregistry.writer |
+| roles/compute.networkAdmin |
+| roles/iam.serviceAccountUser |
+| roles/run.admin |
+| roles/storage.admin |
+| roles/viewer |
 
-Before changes, the deployment service account had the following roles:
+### After Changes
 
-- roles/artifactregistry.writer
-- roles/compute.networkAdmin
-- roles/iam.serviceAccountUser
-- roles/run.admin
-- roles/storage.admin
-- roles/viewer
+| Role |
+|--------|
+| roles/artifactregistry.writer |
+| roles/compute.networkAdmin |
+| roles/iam.serviceAccountUser |
+| roles/run.developer |
+| roles/viewer |
 
-These permissions were reviewed using the principle of least privilege.
+## Reflection
 
-## IAM Changes Made
+### Q1: Why is roles/run.admin inappropriate for a CI/CD pipeline service account?
 
-- Removed roles/run.admin
-- Added roles/run.developer
-- Removed project-level roles/storage.admin
-- Granted storage.admin only on the Terraform state bucket
+roles/run.admin is too broad for a CI/CD pipeline because it allows the service account to delete Cloud Run services, change IAM permissions, and make other administrative changes. A deployment pipeline only needs enough access to deploy and update services, so roles/run.developer follows the principle of least privilege.
 
-These changes reduced excessive permissions while preserving deployment functionality.
+### Q2: What is the security difference between storing a secret in GitHub Secrets vs. Google Secret Manager?
 
-## Secret Manager
+GitHub Secrets stores secrets inside GitHub and can be accessed by workflows. Google Secret Manager stores secrets in Google Cloud and provides centralized access control, audit logging, and better security management. This reduces the risk of exposing sensitive information.
 
-Created Secret Manager secret:
+### Q3: A coworker says "I will clean up IAM permissions after the project launches. For now I need everything to work fast." What is the risk of this approach?
 
-- app-secret
-
-Granted Secret Manager Secret Accessor role to the deployment service account.
-
-This removes the need to store sensitive values directly in GitHub Secrets.
-
-## Logging and Monitoring
-
-Created a log-based alert:
-
-- cis410-flask-app-errors
-
-The alert triggers whenever Cloud Run logs contain ERROR-level events.
-
-## Cost Controls
-
-Created a monthly project budget with alert thresholds:
-
-- 50%
-- 90%
-- 100%
-
-This provides early notification of unexpected cloud spending.
-
-## Summary
-
-This audit improved security by reducing excessive IAM permissions, moving secrets into Google Secret Manager, enabling operational monitoring, and creating cost alerts. These controls support secure cloud deployments and align with cybersecurity best practices.
+Waiting until after launch to reduce permissions can leave the environment over-permissioned and vulnerable to misuse or compromise. If an account is breached, an attacker may gain unnecessary access. Applying least privilege from the beginning improves security.
